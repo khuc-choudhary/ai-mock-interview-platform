@@ -1,8 +1,5 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
 
 # this is the Alembic Config object, which provides
@@ -10,7 +7,7 @@ from alembic import context
 config = context.config
 
 from app.core.config import settings
-from app.database.session import Base
+from app.database.session import Base, engine
 import app.models  # noqa: F401
 
 config.set_main_option('sqlalchemy.url', settings.database_url.replace('%', '%%'))
@@ -63,11 +60,8 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    # Reuse the app's engine so ?sslmode=require (Neon, Supabase...) is handled the same way as in the API.
+    connectable = engine
 
     with connectable.connect() as connection:
         context.configure(
